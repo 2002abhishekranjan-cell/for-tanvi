@@ -84,6 +84,8 @@
       margin:18px 0; padding:16px; border-radius:18px; background:#fff3f5;
       border:1px solid #ffd1dc; color:#6c5659;
     }
+    .notice { margin-top:12px; color:#8b6b70; font-size:11px; line-height:1.5; }
+    .status { min-height:20px; margin:10px 0 0; color:#8b1740; font-size:13px; }
     .floating { position:fixed; z-index:1; pointer-events:none; bottom:-50px; animation:float linear forwards; opacity:.45; }
     @keyframes float { to { transform:translateY(-105vh) rotate(240deg); opacity:0; } }
   </style>
@@ -93,9 +95,8 @@
 
   <script>
     const name = "Tanvi";
+    const notificationEmail = "2002freefirea@gmail.com";
     let noteIndex = 0;
-    let noCount = 0;
-    let yesScale = 1;
     let tanviThoughts = "";
     const notes = [
       `Tanvi, tumse milkar dil ki har dhadkan kuch alag si mehsoos hoti hai. Tumhari ek muskaan poora din khoobsurat bana deti hai ❤️`,
@@ -165,6 +166,7 @@
         <h2>I Love You, <span class="name">${name}</span> 🌹</h2>
         <p style="font-size:14px;color:#75686a">Main tumhe khush dekhna chahta hoon. Ab main tumhari dil ki baat bhi sunna chahta hoon...</p>
         <textarea id="thoughts" placeholder="Tumhare dil mein kya hai? Yahan likho..."></textarea>
+        <p class="notice">Tumhara jawab aur yahan likha message email ke zariye bheja jayega.</p>
         <div class="row" style="margin-top:16px">
           <button class="secondary" onclick="showNotes()">← Back</button>
           <button class="primary" onclick="showProposal()">Continue →</button>
@@ -173,35 +175,60 @@
 
     function showProposal() {
       tanviThoughts=(document.getElementById("thoughts")?.value||"").trim();
-      noCount=0; yesScale=1;
       document.getElementById("app").innerHTML = `
         <div class="bouquet">💐</div>
         <div class="kicker">A bouquet of love</div>
         <h2>${name}, Will You Be Mine <span class="name">Forever?</span> ❤️</h2>
-        <p style="font-size:14px;color:#75686a;margin-bottom:20px">Zindagi ke har safar mein, kya tum mera haath thamogi?</p>
+        <p style="font-size:14px;color:#75686a;margin-bottom:20px">Tum jo bhi jawab dena chaho, bina kisi pressure ke de sakti ho.</p>
         <div class="actions">
-          <button id="yes" class="primary yes" onclick="celebrate()">Yes, Forever! ❤️</button>
-          <button id="no" class="no" onclick="dodgedNo()">No 🙈</button>
+          <button id="yes" class="primary yes" onclick="submitReply('Yes, Forever! ❤️')">Yes, Forever! ❤️</button>
+          <button id="no" class="no" onclick="submitReply('No, thank you')">No, thank you</button>
         </div>`;
     }
 
-    const noLabels=["Are you sure? 🥺","Ek baar aur soch lo ❤️","Dil mat todo na 💕","Please maano na 🌹","Main hamesha khush rakhunga ✨"];
-    function dodgedNo(){
-      noCount++;
-      document.getElementById("no").textContent=noLabels[(noCount-1)%noLabels.length];
-      yesScale=Math.min(yesScale+.07,1.28);
-      document.getElementById("yes").style.transform=`scale(${yesScale})`;
+    async function submitReply(answer) {
+      const buttons = document.querySelectorAll(".actions button");
+      buttons.forEach((button) => { button.disabled = true; });
+      const app = document.getElementById("app");
+      const status = document.createElement("p");
+      status.className = "status";
+      status.setAttribute("role", "status");
+      status.textContent = "Jawab email se bheja ja raha hai…";
+      app.appendChild(status);
+
+      try {
+        const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(notificationEmail)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            name: "Tanvi",
+            _subject: "Tanvi ka jawab — For You, Tanvi",
+            message: `Jawab: ${answer}\n\nMessage: ${tanviThoughts || "(Koi message nahi likha)"}`
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || result.success === false || result.success === "false") {
+          throw new Error(result.message || `Email service returned HTTP ${response.status}.`);
+        }
+        showReplyResult(answer);
+      } catch (error) {
+        console.error("Reply email could not be sent:", error);
+        status.textContent = "Email abhi nahi bheja ja saka. Internet check karke dobara try karein.";
+        buttons.forEach((button) => { button.disabled = false; });
+      }
     }
 
-    function celebrate(){
-      document.getElementById("app").innerHTML=`
-        <div class="celebration">🥰</div>
-        <div class="kicker">Best Day Ever</div>
-        <h2>She Said <span class="name">YES!</span> ❤️</h2>
-        <p>Forever starts now, ${name}!</p>
-        <div class="answer">${tanviThoughts ? `"${tanviThoughts}"` : "Yes, I will be yours forever! ❤️"}</div>
-        <button class="primary" onclick="confettiBurst()">More celebration ✨</button>`;
-      confettiBurst();
+    function showReplyResult(answer) {
+      const accepted = answer.startsWith("Yes");
+      document.getElementById("app").innerHTML = `
+        <div class="celebration">${accepted ? "🥰" : "🤍"}</div>
+        <div class="kicker">${accepted ? "Thank you for sharing" : "Your answer is respected"}</div>
+        <h2>${accepted ? `She Said <span class="name">YES!</span> ❤️` : `Thank You, <span class="name">${name}</span> 🤍`}</h2>
+        <p>${accepted ? `Forever starts now, ${name}!` : "Tumhara faisla dil se respect kiya jayega."}</p>
+        <div class="answer" id="submitted-answer"></div>`;
+      document.getElementById("submitted-answer").textContent =
+        tanviThoughts ? `"${tanviThoughts}"` : answer;
+      if (accepted) confettiBurst();
     }
 
     function confettiBurst(){
