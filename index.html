@@ -85,18 +85,26 @@
       border:1px solid #ffd1dc; color:#6c5659;
     }
     .notice { margin-top:12px; color:#8b6b70; font-size:11px; line-height:1.5; }
+    #admin-rose {
+      position:fixed; right:14px; bottom:14px; z-index:10; width:42px; height:42px;
+      border:1px solid #ffd1dc; border-radius:50%; background:rgba(255,255,255,.82);
+      box-shadow:0 4px 14px rgba(125,18,54,.12); font-size:20px; opacity:.7;
+    }
     .floating { position:fixed; z-index:1; pointer-events:none; bottom:-50px; animation:float linear forwards; opacity:.45; }
     @keyframes float { to { transform:translateY(-105vh) rotate(240deg); opacity:0; } }
   </style>
 </head>
 <body>
   <main class="card" id="app"></main>
+  <button id="admin-rose" type="button" aria-label="Open private inbox" onclick="tapAdminRose()">🌹</button>
 
   <script>
     const name = "Tanvi";
-    const notificationEmail = "2002freefirea@gmail.com";
+    const APPS_SCRIPT_URL = "";
     let noteIndex = 0;
     let tanviThoughts = "";
+    let adminTapCount = 0;
+    let adminTapTimer = null;
     const notes = [
       `Tanvi, tumse milkar dil ki har dhadkan kuch alag si mehsoos hoti hai. Tumhari ek muskaan poora din khoobsurat bana deti hai ❤️`,
       `Jab tum paas hoti ho, duniya dheere si ruk jaati hai. Tumhari hasi meri sabse pasandida awaaz hai 🌹`,
@@ -165,7 +173,7 @@
         <h2>I Love You, <span class="name">${name}</span> 🌹</h2>
         <p style="font-size:14px;color:#75686a">Main tumhe khush dekhna chahta hoon. Ab main tumhari dil ki baat bhi sunna chahta hoon...</p>
         <textarea id="thoughts" placeholder="Tumhare dil mein kya hai? Yahan likho..."></textarea>
-        <p class="notice">Tumhara jawab aur yahan likha message email ke zariye bheja jayega.</p>
+        <p class="notice">Tumhara jawab private inbox mein save hoga.</p>
         <div class="row" style="margin-top:16px">
           <button class="secondary" onclick="showNotes()">← Back</button>
           <button class="primary" onclick="showProposal()">Continue →</button>
@@ -186,12 +194,50 @@
     }
 
     function submitReply(answer) {
-      const subject = encodeURIComponent("Tanvi ka jawab — For You, Tanvi");
-      const message = encodeURIComponent(
-        `Jawab: ${answer}\n\nMessage: ${tanviThoughts || "(Koi message nahi likha)"}`
-      );
-      window.location.href = `mailto:${notificationEmail}?subject=${subject}&body=${message}`;
+      if (!APPS_SCRIPT_URL) {
+        window.alert("Private inbox abhi connect nahi hua hai.");
+        return;
+      }
+      submitToAppsScript({
+        action: "submit",
+        answer,
+        thoughts: tanviThoughts
+      });
       showReplyResult(answer);
+    }
+
+    function tapAdminRose() {
+      adminTapCount += 1;
+      clearTimeout(adminTapTimer);
+      adminTapTimer = setTimeout(() => { adminTapCount = 0; }, 2500);
+      if (adminTapCount < 5) return;
+
+      adminTapCount = 0;
+      const pin = window.prompt("Admin PIN:");
+      if (!pin) return;
+      if (!APPS_SCRIPT_URL) {
+        window.alert("Private inbox abhi connect nahi hua hai.");
+        return;
+      }
+      submitToAppsScript({ action: "admin", pin });
+    }
+
+    function submitToAppsScript(fields) {
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = APPS_SCRIPT_URL;
+      form.target = "_blank";
+      form.hidden = true;
+      Object.entries(fields).forEach(([key, value]) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = value;
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+      form.remove();
     }
 
     function showReplyResult(answer) {
@@ -202,7 +248,7 @@
         <h2>${accepted ? `She Said <span class="name">YES!</span> ❤️` : `Thank You, <span class="name">${name}</span> 🤍`}</h2>
         <p>${accepted ? `Forever starts now, ${name}!` : "Tumhara faisla dil se respect kiya jayega."}</p>
         <div class="answer" id="submitted-answer"></div>
-        <p class="notice">Email app mein draft khulega. Jawab bhejne ke liye wahan Send dabana hoga.</p>`;
+        <p class="notice">Tumhara jawab private inbox ke liye submit hua; naye tab mein confirmation dekhein.</p>`;
       document.getElementById("submitted-answer").textContent =
         tanviThoughts ? `"${tanviThoughts}"` : answer;
       if (accepted) confettiBurst();
