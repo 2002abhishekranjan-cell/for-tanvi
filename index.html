@@ -223,21 +223,12 @@
     }
 
     function submitToAppsScript(fields) {
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = APPS_SCRIPT_URL;
-      form.target = "_blank";
-      form.hidden = true;
+      const url = new URL(APPS_SCRIPT_URL);
       Object.entries(fields).forEach(([key, value]) => {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = key;
-        input.value = value;
-        form.appendChild(input);
+        url.searchParams.set(key, String(value));
       });
-      document.body.appendChild(form);
-      form.submit();
-      form.remove();
+      url.searchParams.set("_", String(Date.now()));
+      window.open(url.toString(), "_blank");
     }
 
     function showReplyResult(answer) {

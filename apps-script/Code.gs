@@ -19,7 +19,14 @@ function setup() {
   return "Private replies sheet is ready.";
 }
 
-function doGet() {
+function doGet(event) {
+  const params = event && event.parameter ? event.parameter : {};
+  if (params.action === "submit") {
+    return saveReply_(params);
+  }
+  if (params.action === "admin") {
+    return showReplies_(params.pin || "");
+  }
   return page_("Private inbox endpoint", "<p>The response endpoint is ready.</p>");
 }
 
