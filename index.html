@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>For You, Tanvi ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { --rose:#c9184a; --deep:#7f1236; --pink:#fff1f4; --gold:#d97706; }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+      padding:18px; overflow-x:hidden; font-family:"Plus Jakarta Sans",sans-serif;
+      color:#302728;
+      background:linear-gradient(135deg,#fff7f8,#ffe7ed 45%,#fff4df);
+    }
+    body::before, body::after {
+      content:""; position:fixed; width:280px; height:280px; border-radius:50%;
+      filter:blur(70px); opacity:.35; pointer-events:none;
+    }
+    body::before { background:#ff95ad; left:-120px; top:-100px; }
+    body::after { background:#ffd699; right:-130px; bottom:-110px; }
+    .card {
+      width:min(430px,100%); position:relative; z-index:2; text-align:center;
+      background:rgba(255,255,255,.88); backdrop-filter:blur(18px);
+      border:1px solid rgba(255,255,255,.95); border-radius:30px;
+      padding:28px 22px; box-shadow:0 24px 70px rgba(125,18,54,.16);
+      animation:enter .65s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes enter { from { opacity:0; transform:translateY(18px) scale(.98); } }
+    .bouquet { font-size:64px; filter:drop-shadow(0 10px 14px rgba(201,24,74,.16)); }
+    .kicker { color:var(--rose); font-size:11px; letter-spacing:.18em; text-transform:uppercase; font-weight:700; }
+    h1,h2 { font-family:"DM Serif Display",serif; color:#2d2425; line-height:1.08; }
+    h1 { font-size:42px; margin:12px 0 8px; }
+    h2 { font-size:34px; margin:10px 0 14px; }
+    .name { color:var(--rose); font-style:italic; }
+    .date {
+      display:inline-flex; gap:7px; align-items:center; border-radius:999px;
+      background:#fff0f3; color:#ad1747; border:1px solid #ffd1dc;
+      padding:7px 12px; font-size:12px; font-weight:700;
+    }
+    .note {
+      margin:22px 0 18px; min-height:168px; display:flex; align-items:center;
+      border:1px solid #f7ccd6; border-radius:20px; background:linear-gradient(145deg,#fff7f8,#fff);
+      padding:20px; font-family:"DM Serif Display",serif; font-size:19px; line-height:1.55;
+      text-align:left; color:#514144;
+    }
+    .nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .dots { display:flex; gap:6px; }
+    .dot { width:7px; height:7px; border-radius:999px; background:#ffcbd6; transition:.25s; }
+    .dot.on { width:24px; background:var(--rose); }
+    button {
+      border:0; cursor:pointer; font-family:inherit; font-weight:700;
+      transition:transform .18s, box-shadow .18s, background .18s;
+    }
+    button:active { transform:scale(.97); }
+    .text-btn { background:transparent; color:var(--rose); font-size:13px; padding:8px; }
+    .primary {
+      width:100%; padding:15px 18px; border-radius:16px; color:white;
+      background:linear-gradient(100deg,#f43f5e,#be123c); font-size:16px;
+      box-shadow:0 12px 24px rgba(190,18,60,.22);
+    }
+    .primary:hover { box-shadow:0 16px 30px rgba(190,18,60,.28); transform:translateY(-1px); }
+    .secondary { background:white; border:1px solid #ffd1dc; color:#6b5a5d; width:auto; border-radius:14px; padding:13px 16px; }
+    .actions { display:flex; flex-direction:column; gap:12px; min-height:112px; }
+    .yes { font-size:18px; }
+    .no { background:white; color:#776a6c; border:1px solid #eadde0; border-radius:14px; padding:12px 20px; align-self:center; }
+    textarea {
+      width:100%; height:130px; resize:none; border:1px solid #f2bdca; border-radius:18px;
+      padding:16px; background:white; font:14px "Plus Jakarta Sans",sans-serif; color:#4b3d3f;
+      outline:none; box-shadow:inset 0 2px 8px rgba(125,18,54,.04);
+    }
+    textarea:focus { border-color:#fb7185; box-shadow:0 0 0 3px #ffe4e9; }
+    .row { display:flex; gap:10px; }
+    .row .primary { flex:1; }
+    .hidden { display:none !important; }
+    .heart { display:inline-block; animation:pulse 1.5s infinite; }
+    @keyframes pulse { 50% { transform:scale(1.14); } }
+    .celebration { font-size:60px; margin:4px 0 12px; }
+    .answer {
+      margin:18px 0; padding:16px; border-radius:18px; background:#fff3f5;
+      border:1px solid #ffd1dc; color:#6c5659;
+    }
+    .floating { position:fixed; z-index:1; pointer-events:none; bottom:-50px; animation:float linear forwards; opacity:.45; }
+    @keyframes float { to { transform:translateY(-105vh) rotate(240deg); opacity:0; } }
+  </style>
+</head>
+<body>
+  <main class="card" id="app"></main>
+
+  <script>
+    const name = "Tanvi";
+    let noteIndex = 0;
+    let noCount = 0;
+    let yesScale = 1;
+    let tanviThoughts = "";
+    const notes = [
+      `Tanvi, tumse milkar dil ki har dhadkan kuch alag si mehsoos hoti hai. Tumhari ek muskaan poora din khoobsurat bana deti hai ❤️`,
+      `Jab tum paas hoti ho, duniya dheere si ruk jaati hai. Tumhari hasi meri sabse pasandida awaaz hai 🌹`,
+      `Main tumhari respect karta hoon aur tumhe khush rakhna chahta hoon. Har kadam par tumhare saath rehna chahta hoon ✨`,
+      `Aaj main apni dil ki baat keh raha hoon — kyunki tumhari taraf se ek sachcha haqeeqat chhupana mushkil ho raha hai 💕`
+    ];
+
+    function floating() {
+      const symbols = ["🌹","❤️","✨","🌸","💕"];
+      setInterval(() => {
+        const el = document.createElement("span");
+        el.className = "floating";
+        el.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+        el.style.left = Math.random()*96+"%";
+        el.style.fontSize = (14+Math.random()*12)+"px";
+        el.style.animationDuration = (8+Math.random()*7)+"s";
+        document.body.appendChild(el);
+        setTimeout(()=>el.remove(),15000);
+      },650);
+    }
+    floating();
+
+    function gate() {
+      document.getElementById("app").innerHTML = `
+        <div class="bouquet">🌹</div>
+        <div class="kicker">A little surprise for you</div>
+        <h1>For <span class="name">Tanvi</span> <span class="heart">❤️</span></h1>
+        <p style="color:#75686a;font-size:14px">Khaas kisi ke liye ek chhota sa surprise...</p>
+        <button class="primary" onclick="showNotes()">Open Your Surprise ❤️</button>`;
+    }
+
+    function showNotes() {
+      noteIndex=0;
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const dots = notes.map((_,i)=>`<span class="dot ${i===noteIndex?"on":""}"></span>`).join("");
+      document.getElementById("app").innerHTML = `
+        <div class="bouquet" style="font-size:54px">💐</div>
+        <div class="kicker">A bouquet for you</div>
+        <h1 style="font-size:38px">For You, <span class="name">${name} Raj</span> ❤️</h1>
+        <span class="date">🌹 05 • 09 • 2012</span>
+        <div class="note" id="note">${notes[noteIndex]}</div>
+        <div class="nav">
+          <button class="text-btn" id="prev" onclick="changeNote(-1)" ${noteIndex===0?'disabled style="opacity:.3"':''}>← Prev</button>
+          <div class="dots">${dots}</div>
+          <button class="text-btn" onclick="changeNote(1)" ${noteIndex===notes.length-1?'style="visibility:hidden"':''}>Next →</button>
+        </div>
+        <button class="primary" onclick="nextFromNotes()">${noteIndex===notes.length-1?'Dil Ki Agli Baat ❤️':'Read Next Note 🌹'}</button>`;
+    }
+
+    function changeNote(delta) {
+      const next=noteIndex+delta;
+      if(next>=0 && next<notes.length){noteIndex=next;renderNotes();}
+    }
+
+    function nextFromNotes(){
+      if(noteIndex<notes.length-1) changeNote(1);
+      else showThoughts();
+    }
+
+    function showThoughts() {
+      document.getElementById("app").innerHTML = `
+        <div class="kicker">Dil ki sabse sachchi baat</div>
+        <h2>I Love You, <span class="name">${name}</span> 🌹</h2>
+        <p style="font-size:14px;color:#75686a">Main tumhe khush dekhna chahta hoon. Ab main tumhari dil ki baat bhi sunna chahta hoon...</p>
+        <textarea id="thoughts" placeholder="Tumhare dil mein kya hai? Yahan likho..."></textarea>
+        <div class="row" style="margin-top:16px">
+          <button class="secondary" onclick="showNotes()">← Back</button>
+          <button class="primary" onclick="showProposal()">Continue →</button>
+        </div>`;
+    }
+
+    function showProposal() {
+      tanviThoughts=(document.getElementById("thoughts")?.value||"").trim();
+      noCount=0; yesScale=1;
+      document.getElementById("app").innerHTML = `
+        <div class="bouquet">💐</div>
+        <div class="kicker">A bouquet of love</div>
+        <h2>${name}, Will You Be Mine <span class="name">Forever?</span> ❤️</h2>
+        <p style="font-size:14px;color:#75686a;margin-bottom:20px">Zindagi ke har safar mein, kya tum mera haath thamogi?</p>
+        <div class="actions">
+          <button id="yes" class="primary yes" onclick="celebrate()">Yes, Forever! ❤️</button>
+          <button id="no" class="no" onclick="dodgedNo()">No 🙈</button>
+        </div>`;
+    }
+
+    const noLabels=["Are you sure? 🥺","Ek baar aur soch lo ❤️","Dil mat todo na 💕","Please maano na 🌹","Main hamesha khush rakhunga ✨"];
+    function dodgedNo(){
+      noCount++;
+      document.getElementById("no").textContent=noLabels[(noCount-1)%noLabels.length];
+      yesScale=Math.min(yesScale+.07,1.28);
+      document.getElementById("yes").style.transform=`scale(${yesScale})`;
+    }
+
+    function celebrate(){
+      document.getElementById("app").innerHTML=`
+        <div class="celebration">🥰</div>
+        <div class="kicker">Best Day Ever</div>
+        <h2>She Said <span class="name">YES!</span> ❤️</h2>
+        <p>Forever starts now, ${name}!</p>
+        <div class="answer">${tanviThoughts ? `"${tanviThoughts}"` : "Yes, I will be yours forever! ❤️"}</div>
+        <button class="primary" onclick="confettiBurst()">More celebration ✨</button>`;
+      confettiBurst();
+    }
+
+    function confettiBurst(){
+      if(window.confetti) confetti({particleCount:120,spread:75,origin:{y:.65},colors:["#e11d48","#fb7185","#f59e0b","#ffffff"]});
+    }
+
+    gate();
+  </script>
+</body>
+</html>
